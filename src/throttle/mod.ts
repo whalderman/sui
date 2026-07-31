@@ -83,8 +83,10 @@ export async function* create(
 		const next = yield { latestThrottleMillis: throttleMillis };
 		switch (next?.strategy) {
 			case "backoff": {
+				if (throttleMillis === maxThrottleMillis) break;
+				const jitter = between(1, 1000);
 				const backoffThrottleMillis = throttleMillis * backoffMultiplier +
-					between(1, 1000);
+					jitter;
 				throttleMillis = Math.min(
 					maxThrottleMillis,
 					backoffThrottleMillis,
@@ -93,8 +95,10 @@ export async function* create(
 			}
 
 			case "speedup": {
-				const speedupThrottleMillis = throttleMillis / backoffMultiplier +
-					between(1, 1000);
+				if (throttleMillis === defaultThrottleMillis) break;
+				const jitter = between(1, 1000);
+				const speedupThrottleMillis = (throttleMillis / backoffMultiplier) -
+					jitter;
 				throttleMillis = Math.max(
 					defaultThrottleMillis,
 					speedupThrottleMillis,
